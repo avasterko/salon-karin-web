@@ -926,15 +926,13 @@ window.addEventListener("load", function () {
     ];
 
 
-    const casy = [
+    const casy = ["06:30", "07:00", "08:00", "10:00", "12:00", "14:00"];
 
-    "07:30",
-    "09:30",
-    "11:30",
-    "13:30",
-    "15:30"
-
-];
+function dostupneCasy(datum) {
+    if (datum.getDay() === 0) return [];
+    if (datum.getDay() === 6) return casy.filter(cas => cas <= "12:00");
+    return casy;
+}
 
 
    function otvorRezervaciu() {
@@ -1120,6 +1118,14 @@ zhrnutieSluzba.classList.add("zmena");
 
             }
 
+if (datum.getDay() === 0) {
+    tlacidlo.style.opacity = "0.45";
+    tlacidlo.style.cursor = "default";
+    tlacidlo.title = "V nedeľu je zatvorené";
+    tlacidlo.setAttribute("aria-disabled", "true");
+    dni.appendChild(tlacidlo);
+    continue;
+}
 
             tlacidlo.onclick = function() {
 
@@ -1268,7 +1274,7 @@ zhrnutieDatum.classList.add("zmena");
         container.innerHTML = "";
 
 
-        casy.forEach(cas => {
+       dostupneCasy(vybranyDatum).forEach(cas => {
 
             const button =
                 document.createElement("button");
@@ -1409,7 +1415,7 @@ zhrnutieCas.classList.add("zmena");
         }
 
 
-        if (!vybranyDatum) {
+        if (!dostupneCasy(vybranyDatum).includes(vybranyCas)) {
 
             alert(
                 "Prosím vyberte dátum."

@@ -625,6 +625,63 @@ button:active {
         opacity: 1;
         transform: translateY(0);
     }
+    #sluzbySection .sluzby {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+    gap: 10px;
+}
+
+#sluzbySection .sluzby button {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 52px;
+    margin: 0;
+    padding: 12px 16px;
+    border: 1px solid #e3d8cb;
+    border-radius: 12px;
+    background: #fcfaf7;
+    color: #392e27;
+    text-align: left;
+    line-height: 1.4;
+    cursor: pointer;
+    transition: transform 160ms ease, background-color 160ms ease,
+                border-color 160ms ease, box-shadow 160ms ease;
+}
+
+#sluzbySection .sluzby button span {
+    flex: 0 0 1.5em;
+    font-size: 1.1em;
+    text-align: center;
+}
+
+@media (hover: hover) {
+    #sluzbySection .sluzby button:hover {
+        transform: translateY(-2px);
+        border-color: #bea483;
+        box-shadow: 0 3px 10px rgb(85 61 34 / 8%);
+    }
+}
+
+#sluzbySection .sluzby button.selected {
+    background: #f3e9da;
+    border-color: #a88960;
+    box-shadow: inset 3px 0 #a88960;
+}
+
+#sluzbySection .sluzby button:focus-visible {
+    outline: 2px solid #87663e;
+    outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #sluzbySection .sluzby button {
+        transition: none;
+        transform: none;
+    }
+}
+
 }</style>
 </head>
 
@@ -712,21 +769,41 @@ button:active {
 
     <h2>2. Vyberte službu</h2>
 
-    <div class="sluzby">
-
-       <button type="button" onclick="vyberSluzbu(this.textContent, this)">Mikromelír + tónovanie</button>
-<button type="button" onclick="vyberSluzbu(this.textContent, this)">Tónovanie</button>
-<button type="button" onclick="vyberSluzbu(this.textContent, this)">Strihanie + fúkanie</button>
-<button type="button" onclick="vyberSluzbu(this.textContent, this)">Strihanie nasucho</button>
-<button type="button" onclick="vyberSluzbu(this.textContent, this)">Ariel brčky</button>
-<button type="button" onclick="vyberSluzbu(this.textContent, this)">Mikromelír s tónovaním</button>
-<button type="button" onclick="vyberSluzbu(this.textContent, this)">Balayage</button>
-<button type="button" onclick="vyberSluzbu(this.textContent, this)">Keratín</button>
-<button type="button" onclick="vyberSluzbu(this.textContent, this)">Ošetrenie vlasovým botoxom</button>
-<button type="button" onclick="vyberSluzbu(this.textContent, this)">Ošetrenie hydratačnou ampulkou</button>
-<button type="button" onclick="vyberSluzbu(this.textContent, this)">Rituál starostlivosti o pokožku hlavy</button>
-
-    </div>
+   <div class="sluzby">
+    <button type="button" onclick="vyberSluzbu('Mikromelír + tónovanie', this)">
+        <span aria-hidden="true">✨</span> Mikromelír + tónovanie
+    </button>
+    <button type="button" onclick="vyberSluzbu('Tónovanie', this)">
+        <span aria-hidden="true">🎨</span> Tónovanie
+    </button>
+    <button type="button" onclick="vyberSluzbu('Strihanie + fúkanie', this)">
+        <span aria-hidden="true">✂️</span> Strihanie + fúkanie
+    </button>
+    <button type="button" onclick="vyberSluzbu('Strihanie nasucho', this)">
+        <span aria-hidden="true">💇</span> Strihanie nasucho
+    </button>
+    <button type="button" onclick="vyberSluzbu('Ariel brčky', this)">
+        <span aria-hidden="true">🌀</span> Ariel brčky
+    </button>
+    <button type="button" onclick="vyberSluzbu('Mikromelír s tónovaním', this)">
+        <span aria-hidden="true">🌟</span> Mikromelír s tónovaním
+    </button>
+    <button type="button" onclick="vyberSluzbu('Balayage', this)">
+        <span aria-hidden="true">🖌️</span> Balayage
+    </button>
+    <button type="button" onclick="vyberSluzbu('Keratín', this)">
+        <span aria-hidden="true">💧</span> Keratín
+    </button>
+    <button type="button" onclick="vyberSluzbu('Ošetrenie vlasovým botoxom', this)">
+        <span aria-hidden="true">🫧</span> Ošetrenie vlasovým botoxom
+    </button>
+    <button type="button" onclick="vyberSluzbu('Ošetrenie hydratačnou ampulkou', this)">
+        <span aria-hidden="true">💦</span> Ošetrenie hydratačnou ampulkou
+    </button>
+    <button type="button" onclick="vyberSluzbu('Rituál starostlivosti o pokožku hlavy', this)">
+        <span aria-hidden="true">🌿</span> Rituál starostlivosti o pokožku hlavy
+    </button>
+</div>
 
 </div>
 

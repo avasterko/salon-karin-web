@@ -113,6 +113,49 @@
         <div class="card">
 
             <h2>Rezervácie</h2>
+            <form id="rucnaRezervacia" hidden style="
+    background: #faf6f1;
+    border: 1px solid #e3d8cb;
+    border-radius: 14px;
+    padding: 16px;
+    margin-bottom: 22px;
+">
+    <h3 style="margin: 0 0 14px;">📅 Ručne obsadiť termín</h3>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 14px; align-items: end;">
+        <label>
+            Kaderníčka<br>
+            <select id="rucnaOsoba" style="padding: 9px;">
+                <option>Karin</option>
+                <option>Martina</option>
+            </select>
+        </label>
+
+        <label>
+            Dátum<br>
+            <input type="date" id="rucnyDatum" required style="padding: 9px;">
+        </label>
+
+        <label>
+            Čas<br>
+            <select id="rucnyCas" required disabled style="padding: 9px;">
+                <option value="">Vyber dátum</option>
+            </select>
+        </label>
+
+        <button type="submit" id="rucneUlozit" disabled style="
+            background: #573e34;
+            color: white;
+            border: 0;
+            border-radius: 8px;
+            padding: 11px 16px;
+            cursor: pointer;
+        ">Obsadiť termín</button>
+    </div>
+
+    <p id="rucnyOznam" role="status" style="margin-bottom: 0;"></p>
+</form>
+
             <div style="
     display: flex;
     gap: 10px;
@@ -521,7 +564,158 @@ if (aktualnyFilter === "zajtra") {
 
         skontrolujPrihlasenie();
 
-    </script>
+    const rucnyForm = document.getElementById("rucnaRezervacia");
+const rucnaOsoba = document.getElementById("rucnaOsoba");
+const rucnyDatum = document.getElementById("rucnyDatum");
+const rucnyCas = document.getElementById("rucnyCas");
+const rucneUlozit = document.getElementById("rucneUlozit");
+const rucnyOznam = document.getElementById("rucnyOznam");
+
+const pracovneCasy = ["06:30", "07:00", "08:00", "10:00", "12:00", "14:00"];
+let posledneNacitanie = 0;
+let prebiehaUkladanie = false;
+
+function dnesVSalone() {
+    return new Intl.DateTimeFormat("sv-SE", {
+        timeZone: "Europe/Bratislava"
+    }).format(new Date());
+}
+
+function casyPreDatum(datum) {
+    if (!datum || datum < dnesVSalone()) return [];
+
+    const den = new Date(datum + "T12:00:00").getDay();
+    if (den === 0) return [];
+    if (den === 6) return pracovneCasy.filter(cas => cas <= "12:00");
+
+    return pracovneCasy;
+}
+
+async function obsadeneCasyPre(osoba, datum) {
+    const { data, error } = await supabaseClient
+        .from("reservations")
+        .select("reservation_time")
+        .eq("kadernicka", osoba)
+        .eq("reservation_date", datum);
+
+    if (error) throw error;
+
+    return new Set(data.map(r => r.reservation_time.slice(0, 5)));
+}
+
+async function obnovRucneCasy(oznam = "") {
+    const nacitanie = ++posledneNacitanie;
+    const datum = rucnyDatum.value;
+    const casy = casyPreDatum(datum);
+
+    rucnyCas.replaceChildren(new Option("Vyber čas", ""));
+    rucnyCas.disabled = true;
+    rucneUlozit.disabled = true;
+    rucnyOznam.textContent = oznam;
+
+    if (!datum) return;
+
+    if (!casy.length) {
+        rucnyOznam.textContent = datum < dnesVSalone()
+            ? "Vyber dnešný alebo budúci dátum."
+            : "V nedeľu je salón zatvorený.";
+        return;
+    }
+
+    try {
+        const obsadene = await obsadeneCasyPre(rucnaOsoba.value, datum);
+        if (nacitanie !== posledneNacitanie) return;
+
+        for (const cas of casy) {
+            const jeObsadeny = obsadene.has(cas);
+            const moznost = new Option(jeObsadeny ? cas + " – obsadené" : cas, cas);
+            moznost.disabled = jeObsadeny;
+            rucnyCas.add(moznost);
+        }
+
+        const jeVolnyTermin = casy.some(cas => !obsadene.has(cas));
+        rucnyCas.disabled = !jeVolnyTermin;
+
+        if (!jeVolnyTermin && !oznam) {
+            rucnyOznam.textContent = "Na tento deň sú všetky termíny obsadené.";
+        }
+    } catch {
+        if (nacitanie !== posledneNacitanie) return;
+        rucnyOznam.textContent = [oznam, "Časy sa nepodarilo načítať. Vyber dátum znova."]
+            .filter(Boolean).join(" ");
+    }
+}
+
+rucnaOsoba.addEventListener("change", () => obnovRucneCasy());
+rucnyDatum.addEventListener("change", () => obnovRucneCasy());
+rucnyCas.addEventListener("change", () => {
+    rucneUlozit.disabled = !rucnyCas.value;
+});
+
+rucnyForm.addEventListener("submit", async event => {
+    event.preventDefault();
+
+    const osoba = rucnaOsoba.value;
+    const datum = rucnyDatum.value;
+    const cas = rucnyCas.value;
+
+    if (prebiehaUkladanie || !casyPreDatum(datum).includes(cas)) return;
+
+    prebiehaUkladanie = true;
+    rucnaOsoba.disabled = rucnyDatum.disabled = true;
+    rucnyCas.disabled = rucneUlozit.disabled = true;
+    rucnyOznam.textContent = "Ukladám termín…";
+
+    let oznam;
+    let ulozene = false;
+
+    try {
+        const obsadene = await obsadeneCasyPre(osoba, datum);
+
+        if (obsadene.has(cas)) {
+            oznam = "Tento termín už medzitým niekto obsadil.";
+        } else {
+            const { error } = await supabaseClient.from("reservations").insert({
+                kadernicka: osoba,
+                reservation_date: datum,
+                reservation_time: cas,
+                name: "Ručne obsadený termín",
+                service: "Telefonická rezervácia",
+                phone: "",
+                email: ""
+            });
+
+            if (error) throw error;
+            ulozene = true;
+            const den = new Date(datum + "T12:00:00").toLocaleDateString("sk-SK");
+            oznam = `✓ ${osoba} – ${den} o ${cas}. Termín je obsadený.`;
+        }
+    } catch (chyba) {
+        oznam = chyba.code === "23505"
+            ? "Tento termín už medzitým niekto obsadil."
+            : "Uloženie sa nepodarilo potvrdiť. Skontroluj stav termínu.";
+    } finally {
+        prebiehaUkladanie = false;
+        rucnaOsoba.disabled = rucnyDatum.disabled = false;
+    }
+
+    await obnovRucneCasy(oznam);
+    if (ulozene) await skontrolujPrihlasenie();
+});
+
+async function spustiRucnyKalendar() {
+    const { data, error } = await supabaseClient.auth.getSession();
+    if (error || !data.session) return;
+
+    rucnyDatum.min = dnesVSalone();
+    rucnyDatum.value = rucnyDatum.min;
+    rucnyForm.hidden = false;
+    await obnovRucneCasy();
+}
+
+spustiRucnyKalendar();
+
+</script>
 
 </body>
 
